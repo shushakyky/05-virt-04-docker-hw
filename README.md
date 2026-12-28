@@ -102,3 +102,15 @@ SQL-запрос:
 Остановка проекта:
 
 ![compose down](img/05-compose-down.png)
+
+---
+
+## Задача 6
+
+В dive видно, что `/bin/terraform` добавлен последним слоем (`COPY dist/linux/amd64/terraform /bin/terraform`):
+
+![dive](img/06-dive.png)
+
+Образ сохранён через `docker save`. dive показывает digest распакованного слоя, а в архиве слои сжаты и названы по другому хешу, поэтому нужный файл взят из `manifest.json`: это последний слой в списке. Из него извлечён `bin/terraform`:
+
+![terraform](img/07-terraform.png)
