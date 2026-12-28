@@ -105,6 +105,45 @@ SQL-запрос:
 
 ---
 
+## Задача 4
+
+ВМ в Yandex Cloud: Ubuntu 22.04, 2 vCPU (20%), 2 ГБ RAM, прерываемая. Docker установлен скриптом `get.docker.com`.
+
+Скрипт [deploy.sh](https://github.com/shushakyky/shvirtd-example-python/blob/main/deploy.sh) скачивает fork в `/opt` и запускает проект:
+
+```bash
+#!/bin/bash
+# Скачивает fork-репозиторий в /opt и запускает проект
+set -euo pipefail
+
+REPO="${1:-https://github.com/shushakyky/shvirtd-example-python.git}"
+DIR=/opt/shvirtd-example-python
+
+if [ -d "$DIR/.git" ]; then
+    git -C "$DIR" pull
+else
+    git clone "$REPO" "$DIR"
+fi
+
+cd "$DIR"
+docker compose up -d --build
+docker compose ps
+```
+
+![deploy](img/08-deploy.png)
+
+Проверка `http://46.21.244.221:8090` через [check-host.net](https://check-host.net/check-report/645e9ffek13b). Из всех стран ответ 200, кроме узлов в Иране, у них таймаут:
+
+![check-host](img/09-check-host.png)
+
+SQL-запрос на сервере. В `request_ip` записались внешние адреса узлов check-host, то есть IP клиента доходит до приложения через Nginx и HAProxy:
+
+![sql на сервере](img/10-sql-server.png)
+
+Fork: https://github.com/shushakyky/shvirtd-example-python
+
+---
+
 ## Задача 6
 
 В dive видно, что `/bin/terraform` добавлен последним слоем (`COPY dist/linux/amd64/terraform /bin/terraform`):
