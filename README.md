@@ -38,3 +38,67 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]
 [.dockerignore](https://github.com/shushakyky/shvirtd-example-python/blob/main/.dockerignore) исключает из образа `.git`, `.env`, конфиги прокси и документацию.
 
 ![build](img/02-build.png)
+
+---
+
+## Задача 3
+
+[compose.yaml](https://github.com/shushakyky/shvirtd-example-python/blob/main/compose.yaml), `proxy.yaml` подключён через `include`, значения переменных берутся из `.env`:
+
+```yaml
+include:
+  - proxy.yaml
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    restart: always
+    environment:
+      DB_HOST: db
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_NAME: ${MYSQL_DATABASE}
+    networks:
+      backend:
+        ipv4_address: 172.20.0.5
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    networks:
+      backend:
+        ipv4_address: 172.20.0.10
+    healthcheck:
+      # проверка по TCP: временный сервер при инициализации порт 3306 не слушает
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  db_data:
+```
+
+`web` стартует после того, как `db` пройдёт healthcheck, иначе приложение обращается к ещё не готовой базе.
+
+![compose up](img/03-compose-up.png)
+
+SQL-запрос:
+
+![sql](img/04-sql.png)
+
+Остановка проекта:
+
+![compose down](img/05-compose-down.png)
